@@ -1,0 +1,498 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClassicModels | Sales Intelligence</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<style>
+:root {
+  --bg:#0b1220;
+  --panel:#152338;
+  --panel2:#1b2b40;
+  --border:#293b52;
+  --text:#edf4fc;
+  --muted:#91a2b8;
+  --teal:#23c9a9;
+  --purple:#9285ff;
+  --amber:#f4b860;
+  --pink:#f17891;
+  --blue:#62a9ff;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:Inter,Arial,sans-serif;
+}
+.container{max-width:1600px;margin:auto;padding:28px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px}
+h1{font-size:25px;margin:0}
+h2{font-size:15px;margin:0 0 5px}
+.subtitle{color:var(--muted);font-size:12px;margin-top:7px}
+.logo{color:var(--teal);font-weight:900;font-size:30px}
+button,select,input{
+  background:var(--panel2);color:white;border:1px solid var(--border);
+  border-radius:9px;padding:10px;
+}
+button{cursor:pointer}
+button:hover{border-color:var(--teal)}
+.filters{
+  display:grid;grid-template-columns:repeat(4,1fr) auto;
+  gap:12px;background:var(--panel);padding:17px;
+  border:1px solid var(--border);border-radius:15px;
+}
+.filter label{display:block;color:var(--muted);font-size:11px;margin-bottom:7px}
+.filter select,.filter input{width:100%}
+.section{margin-top:25px}
+.section-title{margin-bottom:13px}
+.section-title p{font-size:11px;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:13px}
+.card{
+  background:linear-gradient(145deg,#192b42,#111d2d);
+  border:1px solid var(--border);border-radius:15px;padding:18px;
+}
+.kpi-label{font-size:11px;color:var(--muted);letter-spacing:1px}
+.kpi-value{font-size:25px;font-weight:750;margin:13px 0}
+.kpi-desc{font-size:11px;color:var(--muted)}
+.teal{color:var(--teal)}
+.purple{color:var(--purple)}
+.amber{color:var(--amber)}
+.blue{color:var(--blue)}
+.pink{color:var(--pink)}
+.charts{display:grid;grid-template-columns:1.5fr 1fr;gap:15px}
+.charts.two{grid-template-columns:1fr 1fr;margin-top:15px}
+.chart{height:330px}
+.chart-card{min-width:0}
+.chart-card p{font-size:11px;color:var(--muted)}
+.insights{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.insight{line-height:1.6;font-size:12px;color:var(--muted)}
+.insight strong{display:block;color:var(--text);margin-bottom:6px}
+.table-wrap{overflow:auto;max-height:450px}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px}
+th,td{text-align:left;padding:12px;border-bottom:1px solid var(--border)}
+th{color:var(--muted);position:sticky;top:0;background:#1b2b40;cursor:pointer}
+tr:hover{background:#20334a}
+.search{margin:15px 0;width:300px;max-width:100%}
+.status{padding:5px 9px;border-radius:20px;background:#203b45}
+.status.Shipped{color:#7ce6ce}
+.status.Cancelled,.status.Disputed{color:#ff9bb0}
+.status.OnHold,.status.InProcess{color:#ffd18a}
+footer{color:var(--muted);font-size:10px;margin-top:25px}
+@media(max-width:1000px){
+  .kpis{grid-template-columns:repeat(3,1fr)}
+  .filters{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:700px){
+  .container{padding:14px}
+  header{align-items:flex-start;gap:15px;flex-direction:column}
+  .charts,.charts.two{grid-template-columns:1fr}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .insights{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <div>
+    <div class="logo">CLASSICMODELS</div>
+    <h1>Sales Intelligence Dashboard</h1>
+    <div class="subtitle">EXECUTIVE BUSINESS PERFORMANCE ANALYTICS</div>
+  </div>
+  <button onclick="resetFilters()">↻ Reset filters</button>
+</header>
+
+<section class="filters">
+  <div class="filter">
+    <label>START DATE</label>
+    <input type="date" id="start">
+  </div>
+  <div class="filter">
+    <label>END DATE</label>
+    <input type="date" id="end">
+  </div>
+  <div class="filter">
+    <label>COUNTRY</label>
+    <select id="country"><option value="">All countries</option></select>
+  </div>
+  <div class="filter">
+    <label>ORDER STATUS</label>
+    <select id="status"><option value="">All statuses</option></select>
+  </div>
+  <div class="filter">
+    <label>SALES REPRESENTATIVE</label>
+    <select id="rep"><option value="">All representatives</option></select>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-title"><h2>Executive Overview</h2>
+  <p>Key business performance indicators</p></div>
+  <div class="kpis" id="kpis"></div>
+</section>
+
+<section class="section">
+  <div class="section-title"><h2>Financial Performance</h2>
+  <p>Revenue and profitability trends</p></div>
+  <div class="charts">
+    <div class="card chart-card">
+      <h2>Revenue vs Profit Trend</h2>
+      <div id="trend" class="chart"></div>
+    </div>
+    <div class="card chart-card">
+      <h2>Revenue by Order Status</h2>
+      <div id="statusChart" class="chart"></div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="charts two">
+    <div class="card chart-card">
+      <h2>Top 10 Countries</h2>
+      <p>Revenue contribution by geographic market</p>
+      <div id="countries" class="chart"></div>
+    </div>
+    <div class="card chart-card">
+      <h2>Sales Representative Performance</h2>
+      <p>Revenue and profit comparison</p>
+      <div id="representatives" class="chart"></div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="charts two">
+    <div class="card chart-card">
+      <h2>Revenue vs Profitability Matrix</h2>
+      <p>Bubble size represents number of orders</p>
+      <div id="matrix" class="chart"></div>
+    </div>
+    <div class="card chart-card">
+      <h2>Country Profit Margin</h2>
+      <p>Which markets are the most profitable?</p>
+      <div id="margins" class="chart"></div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <h2>Management Insights</h2>
+  <p class="subtitle">Automatically generated from selected data</p>
+  <div class="insights" id="insights"></div>
+</section>
+
+<section class="section card">
+  <h2>Order Explorer</h2>
+  <input class="search" id="search" placeholder="Search orders, countries, representatives..." oninput="renderTable()">
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th onclick="sortBy('orderNumber')">Order ↕</th>
+        <th onclick="sortBy('orderDate')">Date ↕</th>
+        <th>Country</th><th>Representative</th><th>Status</th>
+        <th onclick="sortBy('totalSales')">Revenue ↕</th>
+        <th>Cost</th><th>Profit</th><th>Margin</th>
+      </tr></thead>
+      <tbody id="orders"></tbody>
+    </table>
+  </div>
+  <p class="subtitle" id="rowCount"></p>
+</section>
+
+<footer>CLASSICMODELS BUSINESS INTELLIGENCE · All financial values in USD</footer>
+</div>
+
+<script>
+let DATA=[];
+let current=[];
+let sortKey='orderDate', ascending=false;
+
+const money=n=>new Intl.NumberFormat('en-US',{
+  style:'currency',currency:'USD',maximumFractionDigits:0
+}).format(n||0);
+
+const pct=n=>(n||0).toFixed(1)+'%';
+const sum=(arr,key)=>arr.reduce((s,d)=>s+(Number(d[key])||0),0);
+
+function value(d,...keys){
+  for(const k of keys){
+    if(d[k]!==undefined && d[k]!==null && d[k]!=='') return d[k];
+  }
+  return '';
+}
+
+function init(){
+  Papa.parse('classicmodels_order_summary.csv',{
+    download:true,header:true,dynamicTyping:true,skipEmptyLines:true,
+    complete:result=>{
+      DATA=result.data.map(d=>({
+        orderNumber:value(d,'orderNumber'),
+        orderDate:String(value(d,'orderDate')).slice(0,10),
+        country:value(d,'country','customerCountry'),
+        salesRep:value(d,'salesRep','employeeName'),
+        status:value(d,'status'),
+        customerNumber:value(d,'customerNumber'),
+        totalSales:Number(value(d,'totalSales','revenue'))||0,
+        totalCost:Number(value(d,'totalCost'))||0,
+        totalProfit:Number(value(d,'totalProfit','profit'))||0
+      })).filter(d=>d.orderNumber!=='');
+      setupFilters();
+      render();
+    },
+    error:()=>alert('Could not load CSV. Check that it is in the same folder as dashboard.html.')
+  });
+}
+
+function setupFilters(){
+  const dates=DATA.map(d=>d.orderDate).sort();
+  start.value=dates[0];end.value=dates.at(-1);
+  fill('country',[...new Set(DATA.map(d=>d.country))].sort());
+  fill('status',[...new Set(DATA.map(d=>d.status))].sort());
+  fill('rep',[...new Set(DATA.map(d=>d.salesRep))].sort());
+  ['start','end','country','status','rep'].forEach(id=>
+    document.getElementById(id).addEventListener('change',render)
+  );
+}
+
+function fill(id,items){
+  const el=document.getElementById(id);
+  items.filter(Boolean).forEach(x=>{
+    const o=document.createElement('option');
+    o.value=x;o.textContent=x;el.appendChild(o);
+  });
+}
+
+function resetFilters(){
+  const dates=DATA.map(d=>d.orderDate).sort();
+  start.value=dates[0];end.value=dates.at(-1);
+  country.value=status.value=rep.value='';
+  search.value='';
+  render();
+}
+
+function render(){
+  current=DATA.filter(d=>
+    (!start.value||d.orderDate>=start.value)&&
+    (!end.value||d.orderDate<=end.value)&&
+    (!country.value||d.country===country.value)&&
+    (!status.value||d.status===status.value)&&
+    (!rep.value||d.salesRep===rep.value)
+  );
+  kpis();charts();insights();renderTable();
+}
+
+function kpis(){
+  const sales=sum(current,'totalSales');
+  const profit=sum(current,'totalProfit');
+  const cost=sum(current,'totalCost');
+  const orders=current.length;
+  const customers=new Set(current.map(d=>d.customerNumber)).size;
+
+  const items=[
+    ['TOTAL REVENUE',money(sales),'teal','Sales generated'],
+    ['TOTAL PROFIT',money(profit),'purple','Revenue minus cost'],
+    ['PROFIT MARGIN',pct(sales?profit/sales*100:0),'amber','Profit / Revenue'],
+    ['TOTAL ORDERS',orders.toLocaleString(),'blue','Orders in selection'],
+    ['AVG ORDER VALUE',money(orders?sales/orders:0),'pink',customers+' unique customers']
+  ];
+
+  document.getElementById('kpis').innerHTML=items.map(x=>`
+    <div class="card">
+      <div class="kpi-label">${x[0]}</div>
+      <div class="kpi-value ${x[2]}">${x[1]}</div>
+      <div class="kpi-desc">${x[3]}</div>
+    </div>`).join('');
+}
+
+const base={
+  paper_bgcolor:'rgba(0,0,0,0)',
+  plot_bgcolor:'rgba(0,0,0,0)',
+  font:{color:'#aebdd0',size:11},
+  margin:{l:55,r:20,t:15,b:55},
+  xaxis:{gridcolor:'#293b52'},
+  yaxis:{gridcolor:'#293b52'},
+  legend:{orientation:'h',y:-0.25}
+};
+
+const colors={
+  teal:'#23c9a9',purple:'#9285ff',
+  amber:'#f4b860',pink:'#f17891',blue:'#62a9ff'
+};
+
+function chart(id,traces,layout={}){
+  Plotly.react(id,traces,{...base,...layout},{
+    responsive:true,displayModeBar:false
+  });
+}
+
+function group(key){
+  return current.reduce((a,d)=>{
+    const k=key(d)||'Unknown';
+    (a[k]??=[]).push(d);
+    return a;
+  },{});
+}
+
+function charts(){
+  const months=group(d=>d.orderDate.slice(0,7));
+  const monthKeys=Object.keys(months).sort();
+
+  chart('trend',[
+    {x:monthKeys,y:monthKeys.map(k=>sum(months[k],'totalSales')),
+     name:'Revenue',type:'scatter',mode:'lines+markers',
+     line:{color:colors.teal,width:3},fill:'tozeroy',
+     fillcolor:'rgba(35,201,169,.08)'},
+    {x:monthKeys,y:monthKeys.map(k=>sum(months[k],'totalProfit')),
+     name:'Profit',type:'scatter',mode:'lines+markers',
+     line:{color:colors.purple,width:3}}
+  ],{yaxis:{gridcolor:'#293b52',tickprefix:'$',tickformat:'~s'}});
+
+  const statuses=group(d=>d.status);
+  const sk=Object.keys(statuses);
+
+  chart('statusChart',[{
+    type:'pie',hole:.65,labels:sk,
+    values:sk.map(k=>sum(statuses[k],'totalSales')),
+    marker:{colors:[colors.teal,colors.purple,colors.amber,colors.pink,colors.blue]},
+    textinfo:'percent'
+  }],{showlegend:true});
+
+  const countries=group(d=>d.country);
+  const ck=Object.keys(countries)
+    .sort((a,b)=>sum(countries[b],'totalSales')-sum(countries[a],'totalSales'))
+    .slice(0,10).reverse();
+
+  chart('countries',[{
+    type:'bar',orientation:'h',y:ck,
+    x:ck.map(k=>sum(countries[k],'totalSales')),
+    marker:{color:colors.teal}
+  }],{xaxis:{gridcolor:'#293b52',tickprefix:'$',tickformat:'~s'}});
+
+  const reps=group(d=>d.salesRep);
+  const rk=Object.keys(reps)
+    .sort((a,b)=>sum(reps[b],'totalSales')-sum(reps[a],'totalSales'))
+    .slice(0,10).reverse();
+
+  chart('representatives',[
+    {type:'bar',orientation:'h',y:rk,
+     x:rk.map(k=>sum(reps[k],'totalSales')),
+     name:'Revenue',marker:{color:colors.teal}},
+    {type:'bar',orientation:'h',y:rk,
+     x:rk.map(k=>sum(reps[k],'totalProfit')),
+     name:'Profit',marker:{color:colors.purple}}
+  ],{barmode:'group',xaxis:{gridcolor:'#293b52',tickprefix:'$',tickformat:'~s'}});
+
+  const repRows=Object.entries(reps).map(([name,a])=>({
+    name,sales:sum(a,'totalSales'),profit:sum(a,'totalProfit'),
+    orders:a.length,margin:sum(a,'totalSales')?
+    sum(a,'totalProfit')/sum(a,'totalSales')*100:0
+  }));
+
+  chart('matrix',[{
+    type:'scatter',mode:'markers+text',
+    x:repRows.map(r=>r.sales),y:repRows.map(r=>r.profit),
+    text:repRows.map(r=>r.name),textposition:'top center',
+    marker:{
+      size:repRows.map(r=>Math.max(12,Math.sqrt(r.orders)*5)),
+      color:repRows.map(r=>r.margin),
+      colorscale:'Viridis',showscale:true,
+      colorbar:{title:'Margin %'}
+    },
+    customdata:repRows.map(r=>[r.orders,r.margin]),
+    hovertemplate:'%{text}<br>Revenue: $%{x:,.0f}<br>Profit: $%{y:,.0f}<br>Orders: %{customdata[0]}<br>Margin: %{customdata[1]:.1f}%<extra></extra>'
+  }],{xaxis:{title:'Revenue',gridcolor:'#293b52',tickprefix:'$',tickformat:'~s'},
+      yaxis:{title:'Profit',gridcolor:'#293b52',tickprefix:'$',tickformat:'~s'}});
+
+  const margins=Object.entries(countries).map(([name,a])=>({
+    name,sales:sum(a,'totalSales'),profit:sum(a,'totalProfit')
+  })).filter(x=>x.sales>0).sort((a,b)=>
+    b.profit/b.sales-a.profit/a.sales).slice(0,12).reverse();
+
+  chart('margins',[{
+    type:'bar',orientation:'h',
+    y:margins.map(x=>x.name),
+    x:margins.map(x=>x.profit/x.sales*100),
+    marker:{color:colors.purple}
+  }],{xaxis:{title:'Profit margin',ticksuffix:'%',gridcolor:'#293b52'}});
+}
+
+function insights(){
+  const sales=sum(current,'totalSales');
+  const profit=sum(current,'totalProfit');
+  const margin=sales?profit/sales*100:0;
+  const countries=group(d=>d.country);
+  const reps=group(d=>d.salesRep);
+  const statuses=group(d=>d.status);
+
+  const topCountry=Object.keys(countries).sort((a,b)=>
+    sum(countries[b],'totalSales')-sum(countries[a],'totalSales'))[0];
+  const topRep=Object.keys(reps).sort((a,b)=>
+    sum(reps[b],'totalProfit')-sum(reps[a],'totalProfit'))[0];
+  const topStatus=Object.keys(statuses).sort((a,b)=>
+    statuses[b].length-statuses[a].length)[0];
+
+  const cards=[
+    ['Leading Market',topCountry?
+      `${topCountry} generates ${money(sum(countries[topCountry],'totalSales'))} in revenue.`:
+      'No country data available.'],
+    ['Top Profit Contributor',topRep?
+      `${topRep} generates ${money(sum(reps[topRep],'totalProfit'))} in profit.`:
+      'No representative data available.'],
+    ['Most Common Status',topStatus?
+      `${topStatus} accounts for ${statuses[topStatus].length} orders.`:
+      'No order status available.'],
+    ['Profitability',`Current portfolio margin is ${pct(margin)}.`],
+    ['Average Order Value',money(current.length?sales/current.length:0)],
+    ['Management Note','Use the filters to investigate weaker markets and representatives.']
+  ];
+
+  document.getElementById('insights').innerHTML=cards.map(x=>`
+    <div class="card insight"><strong>${x[0]}</strong>${x[1]}</div>
+  `).join('');
+}
+
+function renderTable(){
+  const q=search.value.toLowerCase();
+  let rows=current.filter(d=>
+    [d.orderNumber,d.orderDate,d.country,d.salesRep,d.status]
+    .join(' ').toLowerCase().includes(q)
+  );
+
+  rows.sort((a,b)=>{
+    let x=a[sortKey],y=b[sortKey];
+    return ascending?(x>y?1:-1):(x<y?1:-1);
+  });
+
+  document.getElementById('orders').innerHTML=rows.slice(0,150).map(d=>`
+    <tr>
+      <td>#${d.orderNumber}</td>
+      <td>${d.orderDate}</td>
+      <td>${d.country}</td>
+      <td>${d.salesRep}</td>
+      <td><span class="status ${d.status}">${d.status}</span></td>
+      <td>${money(d.totalSales)}</td>
+      <td>${money(d.totalCost)}</td>
+      <td class="teal">${money(d.totalProfit)}</td>
+      <td>${pct(d.totalSales?d.totalProfit/d.totalSales*100:0)}</td>
+    </tr>
+  `).join('');
+
+  document.getElementById('rowCount').textContent=
+    `Showing ${Math.min(rows.length,150)} of ${rows.length} orders`;
+}
+
+function sortBy(key){
+  if(sortKey===key)ascending=!ascending;
+  else{sortKey=key;ascending=true}
+  renderTable();
+}
+
+init();
+</script>
+</body>
+</html>
